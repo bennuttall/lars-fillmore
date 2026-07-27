@@ -1,0 +1,11 @@
+[project]
+name = "lars-fillmore"
+version = "0.1.0"
+description = "Generic, content-unaware analytics for Apache access logs (single-site or multi-site)."
+requires-python = ">=3.10"
+dependencies = [
+    "lars",
+    "user-agents",
+    "chameleon",
+    "pyyaml",
+]

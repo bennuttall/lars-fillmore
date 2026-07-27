@@ -15,7 +15,7 @@ parsing and report-computation logic was already identical between them.
 
 ```
 python3 -m venv ~/.virtualenvs/lars-analytics
-~/.virtualenvs/lars-analytics/bin/pip install -r requirements.txt
+~/.virtualenvs/lars-analytics/bin/pip install .
 ```
 
 (The `Makefile` points at this venv — edit `PYTHON` if yours lives elsewhere.)
