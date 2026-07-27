@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${title}</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #222; padding: 2rem; }
+    .container { width: 640px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 1.5rem; }
+    .sidebar { position: fixed; top: 2rem; right: 2rem; width: 180px; max-height: calc(100vh - 4rem); overflow-y: auto; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1); padding: .75rem; }
+    .sidebar h4 { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #999; margin-bottom: .5rem; padding: 0 .5rem; }
+    .sidebar a { display: block; padding: .35rem .5rem; border-radius: 4px; color: #333; text-decoration: none; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar a:hover { background: #f0f0f0; }
+    @media (max-width: 1200px) { .sidebar { display: none; } }
+    .site { margin-bottom: 1rem; scroll-margin-top: 2rem; }
+    .site-details summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; }
+    .site-details summary::-webkit-details-marker, .site-details summary::marker { display: none; content: ''; }
+    .site-summary-main { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+    .disclosure-icon { display: inline-block; color: #999; transition: transform .15s; flex-shrink: 0; }
+    .site-details[open] .disclosure-icon { transform: rotate(90deg); }
+    .site-title { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+    .visit-link { color: #bbb; text-decoration: none; flex-shrink: 0; }
+    .visit-link:hover { color: #4f81c7; }
+    .site-summary-stats { font-size: .85rem; color: #888; white-space: nowrap; }
+    .site-body { padding-top: .5rem; }
+    .cards { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .card { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .card .value { font-size: 1.6rem; font-weight: 700; }
+    .card .label { font-size: .85rem; color: #666; margin-top: .2rem; }
+    .panel { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); margin-bottom: 1.5rem; }
+    .panel h3 { font-size: 1rem; margin-bottom: 1rem; color: #444; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th { text-align: left; padding: .4rem .6rem; border-bottom: 2px solid #eee; color: #666; font-weight: 600; }
+    th:last-child { width: 4rem; }
+    td { padding: .4rem .6rem; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    td:last-child { color: #555; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .page-path { font-weight: 500; word-break: break-all; }
+    .ext-link { color: #bbb; text-decoration: none; vertical-align: middle; margin-left: .2rem; }
+    .ext-link:hover { color: #4f81c7; }
+    .no-hits { color: #888; font-style: italic; }
+    .chart-box { position: relative; }
+  </style>
+</head>
+<body tal:define="chart_sites python: sorted((s for s in sites if s['report']['total_hits']), key=lambda s: s['report']['total_hits'])">
+
+<nav class="sidebar" tal:condition="sites">
+  <h4>Domains</h4>
+  <a tal:repeat="site sites" tal:attributes="href string:#site-${site['name']}" tal:content="site['name']">name</a>
+</nav>
+
+<div class="container">
+
+  <h1>${title}</h1>
+
+  <div class="panel">
+    <h3>Total hits by site</h3>
+    <div class="chart-box" tal:attributes="style python: 'height: {}px'.format(40 + 22 * len(chart_sites))">
+      <canvas id="totalsChart"></canvas>
+    </div>
+  </div>
+
+  <div class="site" tal:repeat="site sites" tal:attributes="id string:site-${site['name']}">
+    <tal:block tal:define="
+      report site['report'];
+      fmt python: lambda d: datetime.strptime(d, '%Y-%m-%d').strftime('%-d %B %Y');
+      date_range python: '—' if not report['date_from'] else (fmt(report['date_from']) if report['date_from'] == report['date_to'] else fmt(report['date_from']) + ' – ' + fmt(report['date_to']));
+      base python: report['base_url'].rstrip('/')
+    ">
+
+    <details class="site-details" tal:attributes="data-site site['name']">
+      <summary>
+        <span class="site-summary-main">
+          <span class="disclosure-icon">&#9656;</span>
+          <span class="site-title">${site['name']}</span>
+          <a tal:condition="report['base_url']" tal:attributes="href report['base_url']" target="_blank" rel="noopener" class="visit-link">&#8599;</a>
+        </span>
+        <span class="site-summary-stats" tal:condition="report['total_hits']">${python: '{:,}'.format(report['total_hits'])} hits</span>
+      </summary>
+
+      <div class="site-body">
+
+        <div class="cards">
+          <div class="card"><div class="value" tal:content="python: '{:,}'.format(report['total_hits'])">0</div><div class="label">Total hits</div></div>
+          <div class="card"><div class="value" tal:content="python: '{:.1f}%'.format(report['bot_hits'])">0%</div><div class="label">Bot hits</div></div>
+          <div class="card"><div class="value" tal:content="python: '{:,}'.format(report['unique_ips'])">0</div><div class="label">Unique IPs</div></div>
+          <div class="card"><div class="value">${date_range}</div><div class="label">Date range</div></div>
+        </div>
+
+        <div class="panel" tal:condition="report['dates']">
+          <h3>Hits by day</h3>
+          <canvas tal:attributes="id string:dayChart-${site['name']}"></canvas>
+        </div>
+
+        <div class="panel" tal:condition="report['top_pages']">
+          <h3>Top pages</h3>
+          <table>
+            <thead><tr><th>Page</th><th>Hits</th></tr></thead>
+            <tbody>
+              <tr tal:repeat="p report['top_pages']">
+                <td>
+                  <span class="page-path">${p['path']}</span>
+                  <a tal:condition="base" tal:attributes="href base + p['path']" target="_blank" rel="noopener" class="ext-link">&#8599;</a>
+                </td>
+                <td tal:content="python: '{:,}'.format(p['hits'])">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel no-hits" tal:condition="not: report['dates']">No HTML hits recorded.</div>
+
+      </div>
+    </details>
+
+    </tal:block>
+  </div>
+
+</div>
+
+<script>
+new Chart(document.getElementById('totalsChart'), {
+  type: 'bar',
+  data: {
+    labels: <tal:block replace="structure python: json.dumps([s['name'] for s in chart_sites])" />,
+    datasets: [{ data: <tal:block replace="structure python: json.dumps([s['report']['total_hits'] for s in chart_sites])" />, backgroundColor: '#4f81c7', borderRadius: 3 }]
+  },
+  options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { ticks: { autoSkip: false } } } }
+});
+</script>
+
+
+<script>
+// Per-site charts are created lazily the first time their <details> is
+// opened, since Chart.js can't size a canvas that's hidden at creation time.
+const dayChartFns = {};
+</script>
+
+<tal:block tal:repeat="site sites">
+<script tal:condition="site['report']['dates']">
+dayChartFns[${python: json.dumps(site['name'])}] = function() {
+  new Chart(document.getElementById('dayChart-${site['name']}'), {
+    type: 'bar',
+    data: {
+      labels: <tal:block replace="structure python: json.dumps([datetime.strptime(d, '%Y-%m-%d').strftime('%-d %b') for d in site['report']['dates']])" />,
+      datasets: [{ data: <tal:block replace="structure python: json.dumps(site['report']['hits_by_day'])" />, backgroundColor: '#4f81c7', borderRadius: 3 }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+};
+</script>
+</tal:block>
+
+<script>
+function activateSite(name) {
+  if (dayChartFns[name]) {
+    dayChartFns[name]();
+    delete dayChartFns[name];
+  }
+}
+
+document.querySelectorAll('.site-details').forEach(function (details) {
+  details.addEventListener('toggle', function () {
+    if (details.open) activateSite(details.dataset.site);
+  });
+});
+
+// Expand the target section when arriving via a sidebar link or direct
+// fragment URL, since a closed <details> would otherwise hide it.
+function openTargetFromHash() {
+  const id = location.hash.slice(1);
+  if (!id) return;
+  const container = document.getElementById(id);
+  const details = container && container.querySelector('.site-details');
+  if (!details) return;
+  details.open = true;
+  activateSite(details.dataset.site);
+}
+openTargetFromHash();
+window.addEventListener('hashchange', openTargetFromHash);
+</script>
+</body>
+</html>

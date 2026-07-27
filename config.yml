@@ -1,0 +1,7 @@
+mode: multi
+logs_dir: apache2
+pattern: "*-access.log*.gz"
+csv_dir: csv
+templates_dir: templates
+output_dir: analytics
+title: bennuttall.com sites
