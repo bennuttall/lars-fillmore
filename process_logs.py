@@ -3,6 +3,7 @@
 The site is derived from the log filename: <site>-access.log-YYYYMMDD.gz
 """
 
+import argparse
 import csv
 import gzip
 import io
@@ -23,8 +24,8 @@ warnings.filterwarnings("ignore", category=ApacheWarning)
 PROJECT_DIR = Path(__file__).parent
 
 
-def load_config() -> dict:
-    with open(PROJECT_DIR / "config.yml") as f:
+def load_config(config_path: Path) -> dict:
+    with open(config_path) as f:
         return yaml.safe_load(f)
 
 
@@ -96,7 +97,10 @@ def process_log_file(gz_file: Path, csv_dir: Path) -> int:
 
 
 def main():
-    config = load_config()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="config.yml", help="path to config.yml (default: config.yml)")
+    args = parser.parse_args()
+    config = load_config(Path(args.config))
     logs_dir = PROJECT_DIR / config["logs_dir"]
     csv_dir = PROJECT_DIR / config["csv_dir"]
     pattern = config.get("pattern") or "*.gz"

@@ -5,6 +5,7 @@ Two modes, selected by config.yml's `mode` key:
 - "multi":  many sites (one csv/<site>/ subdir each), one accordion dashboard page.
 """
 
+import argparse
 import calendar
 import json
 import os
@@ -15,14 +16,30 @@ from pathlib import Path
 import yaml
 from chameleon import PageTemplateLoader
 
+import report
 from report import build_analytics, load_all_csvs
 
 
 PROJECT_DIR = Path(__file__).parent
 
+# Included in every staleness check below - a change to the report-building
+# logic itself must trigger a rebuild, not just new CSVs/templates (bit us
+# once already: a filter added to build_multi_site was silently ignored by
+# a stale index.html since only csv/template mtimes were compared).
+CODE_MTIME = max(Path(__file__).stat().st_mtime, Path(report.__file__).stat().st_mtime)
 
-def load_config() -> dict:
-    with open(PROJECT_DIR / "config.yml") as f:
+
+def _display(path: Path) -> str:
+    """Path for print()s - relative to PROJECT_DIR when possible (output_dir
+    may be configured outside it, e.g. pointed straight at a live docroot)."""
+    try:
+        return str(path.relative_to(PROJECT_DIR))
+    except ValueError:
+        return str(path)
+
+
+def load_config(config_path: Path) -> dict:
+    with open(config_path) as f:
         return yaml.safe_load(f)
 
 
@@ -54,7 +71,7 @@ def build_single_site(config: dict) -> None:
     csv_files = sorted(csv_dir.rglob("*.csv"))
     latest_csv_mtime = max((f.stat().st_mtime for f in csv_files), default=0)
     template_mtime = (templates_dir / "analytics.pt").stat().st_mtime
-    latest_source_mtime = max(latest_csv_mtime, template_mtime)
+    latest_source_mtime = max(latest_csv_mtime, template_mtime, CODE_MTIME)
 
     def write_page(page_path: str, rows: list, nav: dict, period_label: str, always: bool = False):
         out = output_dir / page_path
@@ -67,7 +84,7 @@ def build_single_site(config: dict) -> None:
         )
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html)
-        print(out.relative_to(PROJECT_DIR))
+        print(_display(out))
 
     all_years = sorted(by_year.keys(), reverse=True)
     year_buttons = [{"label": "All time", "url": "all/"}] + [
@@ -139,11 +156,11 @@ def build_multi_site(config: dict) -> None:
     csv_files = sorted(csv_dir.rglob("*.csv"))
     latest_csv_mtime = max((f.stat().st_mtime for f in csv_files), default=0)
     template_mtime = (templates_dir / "analytics.pt").stat().st_mtime
-    latest_source_mtime = max(latest_csv_mtime, template_mtime)
+    latest_source_mtime = max(latest_csv_mtime, template_mtime, CODE_MTIME)
 
     out = output_dir / "index.html"
     if out.exists() and out.stat().st_mtime >= latest_source_mtime:
-        print(f"{out.relative_to(PROJECT_DIR)} is up to date")
+        print(f"{_display(out)} is up to date")
         return
 
     sites = []
@@ -159,11 +176,14 @@ def build_multi_site(config: dict) -> None:
     html = templates["analytics"](sites=sites, title=title, json=json, datetime=datetime)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
-    print(out.relative_to(PROJECT_DIR))
+    print(_display(out))
 
 
 def main():
-    config = load_config()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="config.yml", help="path to config.yml (default: config.yml)")
+    args = parser.parse_args()
+    config = load_config(Path(args.config))
     mode = config.get("mode", "multi")
     if mode == "single":
         build_single_site(config)
