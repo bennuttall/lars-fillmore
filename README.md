@@ -1,21 +1,19 @@
 # lars-fillmore
 
-Generic, content-unaware analytics for a directory of Apache access logs. Processes
-gzipped logs (combined format) into per-site CSVs, then builds either a single-site
-drill-down dashboard or a multi-site combined dashboard, depending on `config.yml`.
+![](Lars_Fillmore.png)
 
-Only HTML page hits are counted: status 200/304, path ending in `/`, `.html` or
-`.htm`. Bots are detected from the user agent and shown as a percentage.
+Generic, content-unaware analytics for a directory of Apache access logs. Processes gzipped logs
+(combined format) into per-site CSVs, then builds either a single-site drill-down dashboard or a
+multi-site combined dashboard, depending on `config.yml`.
 
-Merges what used to be two separate tools (`lars-analytics` for one site,
-`lars-analytics-2` for many) into one codebase with a mode switch, since the log
-parsing and report-computation logic was already identical between them.
+Only HTML page hits are counted: status 200/304, path ending in `/`, `.html` or `.htm`. Bots are
+detected from the user agent and shown as a percentage.
 
 ## Setup
 
 ```
-python3 -m venv ~/.virtualenvs/lars-analytics
-~/.virtualenvs/lars-analytics/bin/pip install .
+python3 -m venv ~/.virtualenvs/lars
+~/.virtualenvs/lars/bin/pip install .
 ```
 
 (The `Makefile` points at this venv — edit `PYTHON` if yours lives elsewhere.)
@@ -32,8 +30,8 @@ make all         # both
 make serve       # serve the dashboard at http://localhost:8000/
 ```
 
-Both steps are incremental: a log file is only parsed once (its CSV is kept), and
-the dashboard is only rebuilt when the CSVs or template change.
+Both steps are incremental: a log file is only parsed once (its CSV is kept), and the dashboard is
+only rebuilt when the CSVs or template change.
 
 ## Configuration (`config.yml`)
 
@@ -52,13 +50,12 @@ The site name is taken from each log's filename (everything before `-access`).
 
 ## Output
 
-**Multi mode**: one page with a total-hits-per-site bar chart at the top, then a
-collapsed section per site: total hits, bot %, unique IPs, date range, a
-hits-by-day chart, and the top 5 pages. Sites with zero hits are excluded. A site
-named `default` (hits to the server's bare IP rather than a domain name) is shown
-without a visit link, since it has no real domain.
+**Multi mode**: one page with a total-hits-per-site bar chart at the top, then a collapsed section
+per site: total hits, bot %, unique IPs, date range, a hits-by-day chart, and the top 5 pages. Sites
+with zero hits are excluded. A site named `default` (hits to the server's bare IP rather than a
+domain name) is shown without a visit link, since it has no real domain.
 
-**Single mode**: a summary page (last 30 days), plus `all/`, `{year}/`, and
-`{year}/{month}/` drill-down pages, each with breadcrumb/prev-next nav: total
-hits, bot %, unique IPs, date range, hits-by-month and hits-by-day charts, top 20
-pages, top 20 referring sites, and a user-agent breakdown chart.
+**Single mode**: a summary page (last 30 days), plus `all/`, `{year}/`, and `{year}/{month}/`
+drill-down pages, each with breadcrumb/prev-next nav: total hits, bot %, unique IPs, date range,
+hits-by-month and hits-by-day charts, top 20 pages, top 20 referring sites, and a user-agent
+breakdown chart.
