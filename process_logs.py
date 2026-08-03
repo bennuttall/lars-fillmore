@@ -1,4 +1,7 @@
-"""Process gzipped Apache access logs (combined format) into per-site CSVs of HTML hits.
+"""Process Apache access logs (combined format) into per-site CSVs of HTML hits.
+
+Gzipped, rotated logs are parsed once and cached. Files matched by `live_pattern` (e.g. the
+live access log, or a rotated-but-not-yet-gzipped log) are reprocessed on every run.
 
 The site is derived from the log filename: <site>-access.log-YYYYMMDD.gz
 """
@@ -29,12 +32,12 @@ def load_config(config_path: Path) -> dict:
         return yaml.safe_load(f)
 
 
-def site_name(gz_file: Path) -> str:
-    return gz_file.name.split("-access")[0]
+def site_name(log_file: Path) -> str:
+    return log_file.name.split("-access")[0]
 
 
-def get_csv_path(gz_file: Path, csv_dir: Path) -> Path:
-    return csv_dir / site_name(gz_file) / (gz_file.name + ".csv")
+def get_csv_path(log_file: Path, csv_dir: Path) -> Path:
+    return csv_dir / site_name(log_file) / (log_file.name + ".csv")
 
 
 def is_html(path: str) -> bool:
@@ -58,16 +61,22 @@ def referer_domain(referer_url) -> str:
     return domain.split(":")[0]
 
 
-def is_processed(gz_file: Path, csv_dir: Path) -> bool:
-    return get_csv_path(gz_file, csv_dir).exists()
+def is_processed(log_file: Path, csv_dir: Path) -> bool:
+    return get_csv_path(log_file, csv_dir).exists()
 
 
-def process_log_file(gz_file: Path, csv_dir: Path) -> int:
-    csv_path = get_csv_path(gz_file, csv_dir)
+def open_log(log_file: Path):
+    if log_file.suffix == ".gz":
+        return io.TextIOWrapper(gzip.open(log_file, "rb"), encoding="ascii")
+    return open(log_file, encoding="ascii")
+
+
+def process_log_file(log_file: Path, csv_dir: Path) -> int:
+    csv_path = get_csv_path(log_file, csv_dir)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
 
     rows = []
-    with io.TextIOWrapper(gzip.open(gz_file, "rb"), encoding="ascii") as logf:
+    with open_log(log_file) as logf:
         with ApacheSource(logf, COMBINED) as src:
             for row in src:
                 if (
@@ -104,6 +113,7 @@ def main():
     logs_dir = PROJECT_DIR / config["logs_dir"]
     csv_dir = PROJECT_DIR / config["csv_dir"]
     pattern = config.get("pattern") or "*.gz"
+    live_pattern = config.get("live_pattern")
 
     gz_files = sorted(logs_dir.rglob(pattern)) if logs_dir.is_dir() else [logs_dir]
     for f in gz_files:
@@ -111,6 +121,14 @@ def main():
             print(f"Processing {f.name}")
             n = process_log_file(f, csv_dir)
             print(f"  {n:,} rows -> {get_csv_path(f, csv_dir).relative_to(PROJECT_DIR)}")
+
+    live_files = []
+    if live_pattern and logs_dir.is_dir():
+        live_files = sorted(f for f in logs_dir.rglob(live_pattern) if not f.name.endswith(".gz"))
+    for f in live_files:
+        print(f"Processing {f.name} (live)")
+        n = process_log_file(f, csv_dir)
+        print(f"  {n:,} rows -> {get_csv_path(f, csv_dir).relative_to(PROJECT_DIR)}")
 
 
 if __name__ == "__main__":

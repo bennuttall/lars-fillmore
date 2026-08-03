@@ -1,6 +1,7 @@
 mode: multi
 logs_dir: apache2
 pattern: "*-access.log*.gz"
+live_pattern: "*-access.log*"
 csv_dir: csv
 templates_dir: templates
 output_dir: analytics

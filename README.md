@@ -30,8 +30,10 @@ make all         # both
 make serve       # serve the dashboard at http://localhost:8000/
 ```
 
-Both steps are incremental: a log file is only parsed once (its CSV is kept), and the dashboard is
-only rebuilt when the CSVs or template change.
+Both steps are incremental: a gzipped log file is only parsed once (its CSV is kept), and the
+dashboard is only rebuilt when the CSVs or template change. Files matched by `live_pattern` (the
+live access log, and any rotated-but-not-yet-gzipped log) are reprocessed on every run, since they
+can still be growing or change between runs — this is what surfaces the most recent hits.
 
 ## Configuration (`config.yml`)
 
@@ -39,7 +41,8 @@ only rebuilt when the CSVs or template change.
 |-----|---------|---------|
 | `mode` | | `single` (one site, year/month drill-down) or `multi` (many sites, one combined dashboard) |
 | `logs_dir` | `apache2` | directory of gzipped access logs |
-| `pattern` | `*-access.log*.gz` | glob for log files (excludes error logs); single-site configs narrow this to one site, e.g. `"tree.bennuttall.com-access*"` |
+| `pattern` | `*-access.log*.gz` | glob for gzipped log files (excludes error logs); parsed once and cached. Single-site configs narrow this to one site, e.g. `"tree.bennuttall.com-access*"` |
+| `live_pattern` | unset (disabled) | glob for non-gzipped log files — the live access log and any rotated-but-not-yet-gzipped log (any `.gz` match is ignored, since `pattern` already covers those). Always reprocessed, since these files can still be growing. Example: `"*-access.log*"` |
 | `csv_dir` | `csv` | intermediate CSVs, one subdirectory per site (even in single mode, since the site is always derived from the log filename) |
 | `templates_dir` | `templates` | contains `single/analytics.pt` and `multi/analytics.pt` — the mode selects which one is used |
 | `output_dir` | `analytics` | generated site |
