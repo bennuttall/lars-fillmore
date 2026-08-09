@@ -28,8 +28,8 @@
     .site-summary-stats { font-size: .85rem; color: #888; white-space: nowrap; }
     .site-body { padding-top: .5rem; }
     .cards { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-    .card { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); flex: 1 1 120px; }
-    .card .value { font-size: 1.6rem; font-weight: 700; word-break: break-word; }
+    .card { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); flex: 1 1 auto; min-width: 120px; }
+    .card .value { font-size: 1.6rem; font-weight: 700; overflow-wrap: break-word; }
     .card .label { font-size: .85rem; color: #666; margin-top: .2rem; }
     .panel { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); margin-bottom: 1.5rem; }
     .panel h3 { font-size: 1rem; margin-bottom: 1rem; color: #444; }
