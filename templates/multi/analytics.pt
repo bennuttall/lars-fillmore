@@ -9,7 +9,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #222; padding: 2rem; }
-    .container { width: 640px; margin: 0 auto; }
+    .container { max-width: 640px; width: 100%; margin: 0 auto; }
     h1 { font-size: 1.5rem; margin-bottom: 1.5rem; }
     .sidebar { position: fixed; top: 2rem; right: 2rem; width: 180px; max-height: calc(100vh - 4rem); overflow-y: auto; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1); padding: .75rem; }
     .sidebar h4 { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: #999; margin-bottom: .5rem; padding: 0 .5rem; }
@@ -17,7 +17,7 @@
     .sidebar a:hover { background: #f0f0f0; }
     @media (max-width: 1200px) { .sidebar { display: none; } }
     .site { margin-bottom: 1rem; scroll-margin-top: 2rem; }
-    .site-details summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; }
+    .site-details summary { list-style: none; cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding: .75rem 0; }
     .site-details summary::-webkit-details-marker, .site-details summary::marker { display: none; content: ''; }
     .site-summary-main { display: flex; align-items: center; gap: .5rem; min-width: 0; }
     .disclosure-icon { display: inline-block; color: #999; transition: transform .15s; flex-shrink: 0; }
@@ -28,11 +28,13 @@
     .site-summary-stats { font-size: .85rem; color: #888; white-space: nowrap; }
     .site-body { padding-top: .5rem; }
     .cards { display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-    .card { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-    .card .value { font-size: 1.6rem; font-weight: 700; }
+    .card { background: #fff; border-radius: 8px; padding: 1rem 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); flex: 1 1 120px; }
+    .card .value { font-size: 1.6rem; font-weight: 700; word-break: break-word; }
     .card .label { font-size: .85rem; color: #666; margin-top: .2rem; }
     .panel { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); margin-bottom: 1.5rem; }
     .panel h3 { font-size: 1rem; margin-bottom: 1rem; color: #444; }
+    .chart-wrap { position: relative; height: 220px; }
+    .chart-wrap canvas { max-width: 100%; }
     table { width: 100%; border-collapse: collapse; font-size: .9rem; }
     th { text-align: left; padding: .4rem .6rem; border-bottom: 2px solid #eee; color: #666; font-weight: 600; }
     th:last-child { width: 4rem; }
@@ -44,6 +46,19 @@
     .ext-link:hover { color: #4f81c7; }
     .no-hits { color: #888; font-style: italic; }
     .chart-box { position: relative; }
+
+    @media (max-width: 480px) {
+      body { padding: 1rem; }
+      h1 { font-size: 1.25rem; margin-bottom: 1rem; }
+      .cards { gap: .6rem; margin-bottom: 1rem; }
+      .card { flex: 1 1 calc(50% - .3rem); padding: .85rem 1rem; }
+      .card .value { font-size: 1.3rem; }
+      .panel { padding: 1rem; margin-bottom: 1rem; }
+      .chart-wrap { height: 180px; }
+      .site-title { font-size: 1.05rem; }
+      th, td { padding: .4rem .35rem; }
+      th:last-child { width: 3rem; }
+    }
   </style>
 </head>
 <body tal:define="chart_sites python: sorted((s for s in sites if s['report']['total_hits']), key=lambda s: s['report']['total_hits'])">
@@ -93,7 +108,7 @@
 
         <div class="panel" tal:condition="report['dates']">
           <h3>Hits by day</h3>
-          <canvas tal:attributes="id string:dayChart-${site['name']}"></canvas>
+          <div class="chart-wrap"><canvas tal:attributes="id string:dayChart-${site['name']}"></canvas></div>
         </div>
 
         <div class="panel" tal:condition="report['top_pages']">
@@ -149,7 +164,7 @@ dayChartFns[${python: json.dumps(site['name'])}] = function() {
       labels: <tal:block replace="structure python: json.dumps([datetime.strptime(d, '%Y-%m-%d').strftime('%-d %b') for d in site['report']['dates']])" />,
       datasets: [{ data: <tal:block replace="structure python: json.dumps(site['report']['hits_by_day'])" />, backgroundColor: '#4f81c7', borderRadius: 3 }]
     },
-    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
   });
 };
 </script>

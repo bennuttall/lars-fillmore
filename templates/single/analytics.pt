@@ -8,14 +8,16 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: system-ui, sans-serif; background: #f5f5f5; color: #222; padding: 2rem; }
-    .container { width: 640px; margin: 0 auto; }
+    .container { max-width: 640px; width: 100%; margin: 0 auto; }
     h1 { font-size: 1.5rem; margin-bottom: 1.5rem; }
     .cards { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
-    .card { background: #fff; border-radius: 8px; padding: 1.25rem 1.75rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-    .card .value { font-size: 2rem; font-weight: 700; }
+    .card { background: #fff; border-radius: 8px; padding: 1.25rem 1.75rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); flex: 1 1 140px; }
+    .card .value { font-size: 2rem; font-weight: 700; word-break: break-word; }
     .card .label { font-size: .85rem; color: #666; margin-top: .2rem; }
     .panel { background: #fff; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(0,0,0,.1); margin-bottom: 1.5rem; }
     .panel h2 { font-size: 1rem; margin-bottom: 1rem; color: #444; }
+    .chart-wrap { position: relative; height: 220px; }
+    .chart-wrap canvas { max-width: 100%; }
     table { width: 100%; border-collapse: collapse; font-size: .9rem; }
     th { text-align: left; padding: .4rem .6rem; border-bottom: 2px solid #eee; color: #666; font-weight: 600; }
     th:last-child { width: 4rem; }
@@ -24,11 +26,11 @@
     tr:last-child td { border-bottom: none; }
     .page-path { font-weight: 500; word-break: break-all; }
     tfoot td { border-bottom: none; padding: .5rem .6rem; }
-    .expand-btn { background: none; border: none; color: #4f81c7; cursor: pointer; font-size: .85rem; padding: 0; text-decoration: underline; }
+    .expand-btn { background: none; border: none; color: #4f81c7; cursor: pointer; font-size: .85rem; padding: .4rem 0; text-decoration: underline; }
     .expand-btn:hover { color: #2a5a9f; }
     .ext-link { color: #bbb; text-decoration: none; vertical-align: middle; margin-left: .2rem; }
     .ext-link:hover { color: #4f81c7; }
-    .ref-link { color: #222; text-decoration: none; }
+    .ref-link { color: #222; text-decoration: none; word-break: break-word; }
     .ref-link:hover { text-decoration: underline; }
     nav { margin-bottom: 1.5rem; }
     .breadcrumbs { font-size: .85rem; color: #888; margin-bottom: .6rem; }
@@ -36,12 +38,24 @@
     .breadcrumbs a:hover { text-decoration: underline; }
     .breadcrumbs span + span::before { content: " / "; color: #ccc; }
     .nav-links { display: flex; gap: .5rem; flex-wrap: wrap; }
-    .nav-links a { background: #fff; border-radius: 6px; padding: .3rem .8rem; font-size: .85rem; color: #4f81c7; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .nav-links a { background: #fff; border-radius: 6px; padding: .4rem .8rem; font-size: .85rem; color: #4f81c7; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
     .nav-links a:hover { background: #4f81c7; color: #fff; }
     .nav-links a.current { background: #4f81c7; color: #fff; pointer-events: none; }
-    .prev-next { display: flex; justify-content: space-between; margin-top: .6rem; font-size: .85rem; }
+    .prev-next { display: flex; justify-content: space-between; gap: 1rem; margin-top: .6rem; font-size: .85rem; }
     .prev-next a { color: #4f81c7; text-decoration: none; }
     .prev-next a:hover { text-decoration: underline; }
+
+    @media (max-width: 480px) {
+      body { padding: 1rem; }
+      h1 { font-size: 1.25rem; margin-bottom: 1rem; }
+      .cards { gap: .6rem; margin-bottom: 1.25rem; }
+      .card { flex: 1 1 calc(50% - .3rem); padding: 1rem 1.1rem; }
+      .card .value { font-size: 1.5rem; }
+      .panel { padding: 1rem; margin-bottom: 1rem; }
+      .chart-wrap { height: 180px; }
+      th, td { padding: .4rem .35rem; }
+      th:last-child { width: 3rem; }
+    }
   </style>
 </head>
 <body>
@@ -82,12 +96,12 @@
 
   <div class="panel">
     <h2>Hits by month</h2>
-    <canvas id="monthChart"></canvas>
+    <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
   </div>
 
   <div class="panel">
     <h2>Hits by day</h2>
-    <canvas id="dayChart"></canvas>
+    <div class="chart-wrap"><canvas id="dayChart"></canvas></div>
   </div>
 
   <!-- Top pages -->
@@ -149,7 +163,7 @@
   <!-- User agents -->
   <div class="panel">
     <h2>User agents</h2>
-    <canvas id="uaChart"></canvas>
+    <div class="chart-wrap"><canvas id="uaChart"></canvas></div>
   </div>
 
 </div>
@@ -161,7 +175,7 @@ new Chart(document.getElementById('monthChart'), {
     labels: <tal:block replace="structure python: json.dumps([datetime.strptime(m, '%Y-%m').strftime('%B %Y') for m in report['months']])" />,
     datasets: [{ data: <tal:block replace="structure json.dumps(report['hits_by_month'])" />, backgroundColor: '#4f81c7', borderRadius: 3 }]
   },
-  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
 });
 
 new Chart(document.getElementById('dayChart'), {
@@ -170,7 +184,7 @@ new Chart(document.getElementById('dayChart'), {
     labels: <tal:block replace="structure python: json.dumps([datetime.strptime(d, '%Y-%m-%d').strftime('%-d %B') for d in report['dates']])" />,
     datasets: [{ data: <tal:block replace="structure json.dumps(report['hits_by_day'])" />, backgroundColor: '#4f81c7', borderRadius: 3 }]
   },
-  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
 });
 
 new Chart(document.getElementById('uaChart'), {
@@ -180,6 +194,8 @@ new Chart(document.getElementById('uaChart'), {
     datasets: [{ data: <tal:block replace="structure python: json.dumps([item['hits'] for item in report['ua_counts']])" />, backgroundColor: <tal:block replace="structure python: json.dumps(['#aaa' if item['is_bot'] else '#4f81c7' for item in report['ua_counts']])" />, borderRadius: 3 }]
   },
   options: {
+    responsive: true,
+    maintainAspectRatio: false,
     indexAxis: 'y',
     plugins: { legend: { display: false } },
     scales: { x: { beginAtZero: true } }
