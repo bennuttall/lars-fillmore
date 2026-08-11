@@ -94,7 +94,7 @@
   </div>
   </tal:block>
 
-  <div class="panel">
+  <div class="panel" tal:condition="nav['type'] != 'summary'">
     <h2>Hits by month</h2>
     <div class="chart-wrap"><canvas id="monthChart"></canvas></div>
   </div>
@@ -169,6 +169,7 @@
 </div>
 
 <script>
+<tal:block tal:condition="nav['type'] != 'summary'">
 new Chart(document.getElementById('monthChart'), {
   type: 'bar',
   data: {
@@ -177,6 +178,7 @@ new Chart(document.getElementById('monthChart'), {
   },
   options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
 });
+</tal:block>
 
 new Chart(document.getElementById('dayChart'), {
   type: 'bar',
